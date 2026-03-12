@@ -37,20 +37,6 @@ def create_short_link():
             validate_short_link(short_link)
         except Exception as e:
             raise APIUsageError(str(e))
-    """
-    elif (
-        short_link == 'files' or
-        not is_valid_short_id(short_link) or
-        len(short_link) > MAX_LEN_SHORT_LINK
-    ):
-        raise APIUsageError(
-            'Указано недопустимое имя для короткой ссылки'
-        )
-    elif URLMap.query.filter_by(short=short_link).first() is not None:
-        raise APIUsageError(
-            'Предложенный вариант короткой ссылки уже существует.'
-        )
-    """
     new_url = URLMap(
         original=url,
         short=short_link
