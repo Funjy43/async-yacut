@@ -1,33 +1,25 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import MultipleFileField
 from wtforms import SubmitField, URLField
-from wtforms.validators import DataRequired, Length, Optional, Regexp, URL
+from wtforms.validators import DataRequired, Optional, URL
 
-from .constants import MAX_LEN_ORIG_LINK, MAX_LEN_SHORT_LINK
-# from .validators import ValidateShortURL
+from .validators import validate_orig_link, validate_custom_id
 
 
 class URLForm(FlaskForm):
     original_link = URLField(
         'Длинная ссылка',
         validators=[
-            Length(
-                max=MAX_LEN_ORIG_LINK,
-                message='Слишком длинная ссылка'
-            ),
             DataRequired(message='Обязательное поле'),
-            URL(message='Некорректный адрес', require_tld=True)
+            URL(message='Некорректный адрес', require_tld=True),
+            validate_orig_link
         ]
     )
     custom_id = URLField(
         'Ваш вариант короткой ссылки',
         validators=[
-            Length(1, MAX_LEN_SHORT_LINK),
             Optional(),
-            Regexp(
-                r'^[A-Za-z0-9]+$',
-                message='Допустимы только латинские буквы и цифры'
-            )
+            validate_custom_id
         ]
     )
     submit = SubmitField('Сгенерировать')

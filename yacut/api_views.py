@@ -6,8 +6,8 @@ from . import app, db
 from .constants import MAX_LEN_SHORT_LINK
 from .error_handlers import APIUsageError
 from .models import URLMap
-from .validators import is_valid_short_id
-from .views import get_short_id
+from .validators import is_valid_short_id, validate_short_link
+from .utils import get_short_id
 
 
 @app.route('/api/id/<string:short_id>/', methods=['GET'])
@@ -26,18 +26,19 @@ def create_short_link():
             'Отсутствует тело запроса'
         )
     url = data.get('url')
-    if data.get('short_link'):
-        short_link = data.get('short_link')
-    elif data.get('custom_id'):
-        short_link = data.get('custom_id')
-    else:
-        short_link = None
     if not url:
         raise APIUsageError(
             '\"url\" является обязательным полем!'
         )
+    short_link = data.get('short_link') or data.get('custom_id')
     if not short_link:
         short_link = get_short_id()
+    else:
+        try:
+            validate_short_link(short_link)
+        except Exception as e:
+            raise APIUsageError(str(e))
+    """
     elif (
         short_link == 'files' or
         not is_valid_short_id(short_link) or
@@ -50,6 +51,7 @@ def create_short_link():
         raise APIUsageError(
             'Предложенный вариант короткой ссылки уже существует.'
         )
+    """
     new_url = URLMap(
         original=url,
         short=short_link

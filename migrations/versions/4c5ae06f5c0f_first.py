@@ -1,8 +1,8 @@
 """first
 
-Revision ID: 0f27a3580351
+Revision ID: 4c5ae06f5c0f
 Revises: 
-Create Date: 2026-03-12 08:09:19.222462
+Create Date: 2026-03-12 15:07:01.755361
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '0f27a3580351'
+revision = '4c5ae06f5c0f'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -21,7 +21,7 @@ def upgrade():
     op.create_table('url_map',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('original', sa.String(length=4000), nullable=False),
-    sa.Column('short', sa.String(length=6), nullable=False),
+    sa.Column('short', sa.String(length=16), nullable=False),
     sa.Column('timestamp', sa.DateTime(), nullable=True),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('short')

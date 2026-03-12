@@ -4,6 +4,7 @@ from . import app, db
 from .forms import FilesForm, URLForm
 from .models import URLMap
 from .utils import async_upload_files_to_disk, get_short_id
+from .validators import validate_short_link
 
 
 @app.route('/', methods=['GET', 'POST'])
@@ -12,22 +13,22 @@ def index_view():
     if form.validate_on_submit():
         original = form.original_link.data
         custom_id = form.custom_id.data
-        if not custom_id:
-            custom_id = get_short_id()
-        elif (
-            custom_id == 'files' or
-            URLMap.query.filter_by(short=custom_id).first() is not None
-        ):
-            flash('Предложенный вариант короткой ссылки уже существует.')
-            return render_template('index.html', form=form)
+        if custom_id:
+            error = validate_short_link(custom_id)
+            if error:
+                flash(error)
+                return render_template('index.html', form=form)
+            short_link = custom_id
+        else:
+            short_link = get_short_id()
         url = URLMap(
             original=original,
-            short=custom_id
+            short=short_link
         )
         db.session.add(url)
         db.session.commit()
         flash('Ваша новая ссылка готова!')
-        return render_template('index.html', form=form, custom_id=custom_id)
+        return render_template('index.html', form=form, custom_id=short_link)
     return render_template('index.html', form=form)
 
 
@@ -39,8 +40,6 @@ async def files_view():
         uploaded_urls = await async_upload_files_to_disk(form.files.data)
         for file, url in zip(form.files.data, uploaded_urls):
             custom_id = get_short_id()
-            while URLMap.query.filter_by(short=custom_id).first() is not None:
-                custom_id = get_short_id()
             new_map = URLMap(
                 original=url,
                 short=custom_id
