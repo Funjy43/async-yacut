@@ -5,7 +5,7 @@ from flask import jsonify, request
 from . import app, db
 from .error_handlers import APIUsageError
 from .models import URLMap
-from .validators import  validate_short_link
+from .validators import validate_short_link
 from .utils import get_short_id
 
 
