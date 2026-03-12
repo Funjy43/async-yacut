@@ -3,10 +3,9 @@ from http import HTTPStatus
 from flask import jsonify, request
 
 from . import app, db
-from .constants import MAX_LEN_SHORT_LINK
 from .error_handlers import APIUsageError
 from .models import URLMap
-from .validators import is_valid_short_id, validate_short_link
+from .validators import  validate_short_link
 from .utils import get_short_id
 
 
