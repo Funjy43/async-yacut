@@ -7,16 +7,16 @@ from .error_handlers import APIUsageError
 from .models import URLMap
 
 
-"""
-Использование async и await вызывает ошибку тестов и требует включения
-асинхронности для get_by_short_id, но это также вызывает еще больше ошибок
-тестов, судя по интернету здесь по-хорошему нужен либо FastApi, либо
-асинхронный SQLAlchemy.
-Замена ключа 'url' на 'url_map' вызывает ошибку тестов вида
-'ключ должен быть именно url'
-"""
 @app.route('/api/id/<string:short_id>/', methods=['GET'])
 def get_original_link(short_id):
+    """
+    Использование async и await вызывает ошибку тестов и требует включения
+    асинхронности для get_by_short_id, но это также вызывает еще больше ошибок
+    тестов, судя по интернету здесь по-хорошему нужен либо FastApi, либо
+    асинхронный SQLAlchemy.
+    Замена ключа 'url' на 'url_map' вызывает ошибку тестов вида
+    'ключ должен быть именно url'
+    """
     try:
         url = URLMap.get_by_short_id(short_id)
         return jsonify({'url': url.original}), HTTPStatus.OK
