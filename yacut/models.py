@@ -5,7 +5,6 @@ from yacut import db
 
 from .constants import MAX_LEN_ORIG_LINK, MAX_LEN_SHORT_LINK
 from .exceptions import APIUsageError
-from .validators import validate_short_link
 from .utils import get_short_id
 
 
@@ -43,16 +42,11 @@ class URLMap(db.Model):
 
     @classmethod
     def create(cls, original, custom_id=None):
-        if not original:
-            raise APIUsageError('"url" является обязательным полем!')
         if custom_id:
-            try:
-                validate_short_link(custom_id)
-            except Exception as e:
-                raise APIUsageError(str(e))
             if not cls.is_short_id_unique(custom_id):
                 raise APIUsageError(
-                    'Предложенный вариант короткой ссылки уже существует.'
+                    'Предложенный вариант короткой ссылки уже существует.',
+                    HTTPStatus.BAD_REQUEST
                 )
             short_id = custom_id
         else:
@@ -64,8 +58,6 @@ class URLMap(db.Model):
 
     @classmethod
     def create_from_dict(cls, data):
-        if data is None:
-            raise APIUsageError('Отсутствует тело запроса')
         original = data.get('url')
-        custom_id = data.get('short_link') or data.get('custom_id')
+        custom_id = data.get('custom_id')
         return cls.create(original, custom_id)

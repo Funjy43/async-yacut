@@ -4,6 +4,7 @@ from . import app
 from .forms import FilesForm, URLForm
 from .models import URLMap
 from .utils import async_upload_files_to_disk
+from .exceptions import APIUsageError
 
 
 @app.route('/', methods=['GET', 'POST'])
@@ -18,8 +19,11 @@ def index_view():
             return render_template(
                 'index.html', form=form, custom_id=url.short
             )
-        except Exception as e:
+        except APIUsageError as e:
             flash(str(e))
+            return render_template('index.html', form=form)
+        except Exception:
+            flash('Произошла ошибка при создании ссылки')
             return render_template('index.html', form=form)
     return render_template('index.html', form=form)
 
@@ -29,19 +33,29 @@ async def files_view():
     form = FilesForm()
     results = []
     if form.validate_on_submit():
-        uploaded_urls = await async_upload_files_to_disk(form.files.data)
-        for file, url in zip(form.files.data, uploaded_urls):
-            new_map = URLMap.create(url, None)
-            results.append({
-                'filename': file.filename,
-                'short_url': new_map.short
-            })
+        try:
+            uploaded_urls = await async_upload_files_to_disk(form.files.data)
+            for file, url in zip(form.files.data, uploaded_urls):
+                try:
+                    new_map = URLMap.create(url, None)
+                    results.append({
+                        'filename': file.filename,
+                        'short_url': new_map.short
+                    })
+                except APIUsageError as e:
+                    flash(f'Ошибка для файла {file.filename}: {str(e)}')
+                except Exception:
+                    flash(f'Неожиданная ошибка для файла {file.filename}')
+            if results:
+                flash(f'Успешно загружено {len(results)} файлов')
+        except Exception:
+            flash('Ошибка при загрузке файлов на диск')
     return render_template('add_files.html', form=form, results=results)
 
 
 @app.route('/<string:short_id>')
 def redirect_to_url(short_id):
-    url = URLMap.get_by_short_id(short_id)
+    url = URLMap.query.filter_by(short=short_id).first_or_404()
     return redirect(url.original)
 
 
