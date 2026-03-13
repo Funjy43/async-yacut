@@ -2,7 +2,7 @@ from http import HTTPStatus
 
 from flask import jsonify, request
 
-from . import app, db
+from . import app
 from .models import URLMap
 from .validators import validate_api_request
 from .exceptions import APIUsageError

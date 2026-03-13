@@ -20,7 +20,7 @@ def validate_url_format(url):
     try:
         validator(None, FakeField(url))
         return True
-    except:
+    except ValidationError:
         return False
 
 
@@ -47,7 +47,9 @@ def validate_api_request(data):
             return {'message': 'Указано недопустимое имя для короткой ссылки'}
         if custom_id == 'files':
             return {
-                'message': 'Предложенный вариант короткой ссылки уже существует.'
+                'message': (
+                    'Предложенный вариант короткой ссылки уже существует.'
+                )
             }
     return None
 
