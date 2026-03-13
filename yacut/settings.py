@@ -7,7 +7,7 @@ if os.path.exists(dotenv_path):
     load_dotenv(dotenv_path)
 
 
-class Config(object):
+class Config():
     SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URI', 'sqlite:///db.sqlite3')
     SECRET_KEY = os.getenv('SECRET_KEY', 'very_secret_key')
     DISK_TOKEN = os.getenv(

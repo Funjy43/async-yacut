@@ -1,8 +1,12 @@
 from datetime import datetime
+from http import HTTPStatus
 
 from yacut import db
 
 from .constants import MAX_LEN_ORIG_LINK, MAX_LEN_SHORT_LINK
+from .exceptions import APIUsageError
+from .validators import validate_short_link
+from .utils import get_short_id
 
 
 class URLMap(db.Model):
@@ -19,21 +23,49 @@ class URLMap(db.Model):
     )
     timestamp = db.Column(db.DateTime, index=True, default=datetime.utcnow)
 
-    def to_dict(self):
-        return dict(
-            id=self.id,
-            original=self.original,
-            short=self.short,
-            timestamp=self.timestamp
-        )
+    @classmethod
+    def get_by_short_id(cls, short_id):
+        url = cls.query.filter_by(short=short_id).first()
+        if url is None:
+            raise APIUsageError('Указанный id не найден', HTTPStatus.NOT_FOUND)
+        return url
 
-    def from_dict(self, data):
-        for field in ['id', 'original', 'short', 'timestamp']:
-            if field in data:
-                setattr(self, field, data[field])
+    @classmethod
+    def is_short_id_unique(cls, short_id):
+        return cls.query.filter_by(short=short_id).first() is None
 
-    def update_from_dict(self, data):
-        for key, value in data.items():
-            if hasattr(self, key):
-                setattr(self, key, value)
-        return self
+    @classmethod
+    def generate_unique_short_id(cls):
+        while True:
+            short_id = get_short_id()
+            if cls.is_short_id_unique(short_id):
+                return short_id
+
+    @classmethod
+    def create(cls, original, custom_id=None):
+        if not original:
+            raise APIUsageError('"url" является обязательным полем!')
+        if custom_id:
+            try:
+                validate_short_link(custom_id)
+            except Exception as e:
+                raise APIUsageError(str(e))
+            if not cls.is_short_id_unique(custom_id):
+                raise APIUsageError(
+                    'Предложенный вариант короткой ссылки уже существует.'
+                )
+            short_id = custom_id
+        else:
+            short_id = cls.generate_unique_short_id()
+        url = cls(original=original, short=short_id)
+        db.session.add(url)
+        db.session.commit()
+        return url
+
+    @classmethod
+    def create_from_dict(cls, data):
+        if data is None:
+            raise APIUsageError('Отсутствует тело запроса')
+        original = data.get('url')
+        custom_id = data.get('short_link') or data.get('custom_id')
+        return cls.create(original, custom_id)

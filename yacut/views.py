@@ -1,10 +1,9 @@
 from flask import flash, redirect, render_template
 
-from . import app, db
+from . import app
 from .forms import FilesForm, URLForm
 from .models import URLMap
-from .utils import async_upload_files_to_disk, get_short_id
-from .validators import validate_short_link
+from .utils import async_upload_files_to_disk
 
 
 @app.route('/', methods=['GET', 'POST'])
@@ -13,22 +12,15 @@ def index_view():
     if form.validate_on_submit():
         original = form.original_link.data
         custom_id = form.custom_id.data
-        if custom_id:
-            error = validate_short_link(custom_id)
-            if error:
-                flash(error)
-                return render_template('index.html', form=form)
-            short_link = custom_id
-        else:
-            short_link = get_short_id()
-        url = URLMap(
-            original=original,
-            short=short_link
-        )
-        db.session.add(url)
-        db.session.commit()
-        flash('Ваша новая ссылка готова!')
-        return render_template('index.html', form=form, custom_id=short_link)
+        try:
+            url = URLMap.create(original, custom_id)
+            flash('Ваша новая ссылка готова!')
+            return render_template(
+                'index.html', form=form, custom_id=url.short
+            )
+        except Exception as e:
+            flash(str(e))
+            return render_template('index.html', form=form)
     return render_template('index.html', form=form)
 
 
@@ -39,23 +31,17 @@ async def files_view():
     if form.validate_on_submit():
         uploaded_urls = await async_upload_files_to_disk(form.files.data)
         for file, url in zip(form.files.data, uploaded_urls):
-            custom_id = get_short_id()
-            new_map = URLMap(
-                original=url,
-                short=custom_id
-            )
-            db.session.add(new_map)
+            new_map = URLMap.create(url, None)
             results.append({
                 'filename': file.filename,
-                'short_url': custom_id
+                'short_url': new_map.short
             })
-        db.session.commit()
     return render_template('add_files.html', form=form, results=results)
 
 
 @app.route('/<string:short_id>')
 def redirect_to_url(short_id):
-    url = URLMap.query.filter_by(short=short_id).first_or_404()
+    url = URLMap.get_by_short_id(short_id)
     return redirect(url.original)
 
 

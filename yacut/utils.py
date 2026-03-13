@@ -11,7 +11,6 @@ from .constants import (
     RANDOM_LEN_SHORT_LINK,
     REQUEST_UPLOAD_URL
 )
-from .models import URLMap
 
 AUTH_HEADERS = {
     'Authorization': f'OAuth {app.config["DISK_TOKEN"]}'
@@ -20,11 +19,7 @@ AUTH_HEADERS = {
 
 def get_short_id():
     chars = string.digits + string.ascii_letters
-    while True:
-        short_id = ''.join(random.choices(chars, k=RANDOM_LEN_SHORT_LINK))
-        if URLMap.query.filter_by(short=short_id).first() is not None:
-            continue
-        return short_id
+    return ''.join(random.choices(chars, k=RANDOM_LEN_SHORT_LINK))
 
 
 async def async_upload_files_to_disk(files):
